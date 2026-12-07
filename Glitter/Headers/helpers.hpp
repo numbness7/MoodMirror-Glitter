@@ -100,6 +100,11 @@ const std::vector<std::tuple<float, float, float>> distributions {{0.45f, 32.0f,
 #define UPDATE_ITERATIONS 10.0f
 
 // Pulse
+#define MAX_PULSE_MULTIPLICATION 2.0f
+#define MIN_PULSE_MULTIPLICATION 0.8f
+
+#define MAX_HEART_RATE 100
+#define MIN_HEART_RATE 60
 
 #define PULSE_TIME_RATIO 6.0f
 #define PULSE_TIME (DESTRUCTION_TIME*PULSE_TIME_RATIO)
@@ -124,7 +129,7 @@ const std::vector<std::tuple<float, float, float>> distributions {{0.45f, 32.0f,
 #define USE_BEN_CHANCE 0.0f
 
 // Ben's Simulator Parameters
-
+#define DATA_PATH "../data.json"
 #define SIM_PATH "../Emotion_Gen_Sim/"
 #define SIM_PROGRAM "python emotion_generator_mine.py"
 #define SIM_START false
@@ -263,23 +268,32 @@ void drawMultipleTexturedShapeBatch(unsigned int &VAO, unsigned int &EBO, Shader
 void drawMultipleTexturedShape(unsigned int &VAO, unsigned int &EBO, Shader shader, unsigned int ind_cnt, const std::vector<unsigned int>& textures);
 void drawMultipleTexturedShapeBatch(unsigned int &VAO, unsigned int &EBO, Shader shader, unsigned int ind_cnt, const std::vector<unsigned int>& textures, unsigned int count);
 
+// Evil Global Variables
+extern float heartBeats;
+inline float getHeartBeats(){
+    return heartBeats;
+}
+
 /// @brief Returns the time passed since the last time it has been updated. Useful for making sure the speed of objects aren't dependent on the frame rate.
 class DeltaTimer{
     public:
         DeltaTimer();
+        DeltaTimer(float (*getTotalTime)());
         float getDeltaTime(bool do_update = false);
-        float timePassed(float timeStamp){return getElapsedTime() - timeStamp;}
+        float timePassed(float timeStamp){return getTotalTime() - timeStamp;}
         void  updateDeltaTime();
     private:
         float elapsed_time = 0.0f;
         float lastframe_time = 0.0f;
         float deltatime = 0.0f;
+        float (*getTotalTime)();
 };
 
 /// @brief Sends out a signal at periodic intervals.
 class Alarm{
     public:
         Alarm( float waitTime);
+        Alarm( float waitTime, float (*getTotalTime)());
         void setWaitTime(float waitTime);
         float getWaitTime() const {return waitTime;}
         float getPassedTime() const { return time; }
@@ -292,7 +306,7 @@ class Alarm{
         float waitTime;
         float time;
         bool alarmSounded;
-        DeltaTimer timer{};
+        DeltaTimer timer;
 };
 
 /// @brief Path consisting of just points.
@@ -448,7 +462,7 @@ struct ShapeLayer{
    std::deque<ShapeBatch> batches;
    std::vector<float> emotionArray;
    Alarm destructionTimer{1.0f};
-   Alarm pulseTimer{1.0f};
+   Alarm pulseTimer{1.0f, getHeartBeats};
    int previousLayer = -1;
    glm::vec2 SL_SCALE = glm::vec2(1.0f,1.0f);
    std::map<TRANSITIONS,bool> transitions{};
@@ -741,4 +755,5 @@ void drawFrameBuffer(FrameBuffer& fB);
 void renderToFrameBuffer(FrameBuffer& fB);
 void drawFrameBuffers(std::vector<FrameBuffer>& fBs);
 void beginFramebuffer(FrameBuffer& fb);
+float readHeartRate(std::string filepath, bool printIt);
 #endif

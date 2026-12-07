@@ -34,8 +34,11 @@ uniform int BATCHES_PER_LAYER;
 uniform int INSTANCE_ID_OFFSET;
 #define PI (3.14159265358979323f)
 uniform float TIME_ELAPSED;
+uniform float HEART_BEATS;
 
 
+float spilledMilk(float milk, float milkPerCup);
+float cutPrecision(float f, float cutOff);
 mat3 getRotateMatrix( float angle);
 mat3 getScaleMatrix( vec2 v2);
 mat3 getTranslateMatrix( vec2 v2);
@@ -76,6 +79,8 @@ flat out int ATLAS_TAG_OUT;
     pulsesL[layer] |= (pulses[FADE_P])  ? (1 << 4) : 0;
 */
 
+const float MAX_SEED_CONST = 1000000.0f;
+
 void main(){
     InstanceID = gl_InstanceID + INSTANCE_ID_OFFSET;
     int id = InstanceID;
@@ -108,19 +113,24 @@ void main(){
     pulsesL[layer] |= (pulses[FADE_P])  ? (1 << 4) : 0;
 */
     if((pulsesL & (1 << 0)) > 0){
-        float o_x = snoise(vec2(20.0f*TIME_ELAPSED,props.seed*2.0f));
-        float o_y = snoise(vec2(20.0f*TIME_ELAPSED,props.seed));
-        rumbleOffset = 0.05f*vec2(o_x, o_y);
+        float randTime = 0.25f*HEART_BEATS;
+        float o_x = cnoise(vec2(randTime,props.seed*2.0f));
+        float o_y = cnoise(vec2(randTime,props.seed));
+//        float jagged_x = cnoise(vec2(props.seed*3.0f,randTime));
+//        float jagged_y = cnoise(vec2(props.seed*4.0f,randTime));
+        //float o_y = 0.0f;
+        //rumbleOffset = 1.0f*vec2(o_x, o_y) + 0.25f*vec2(jagged_x,jagged_y);
+        rumbleOffset = 1.0f*vec2(o_x, o_y);
     }
     if((pulsesL & (1 << 1)) > 0){
-        //float o_x = abs(sin(cnoise(vec2(0.1f*1.0f*TIME_ELAPSED,props.seed*4.0f))));
-        //float o_x = cnoise(vec2(0.1f*1.0f*TIME_ELAPSED,props.seed*4.0f));
-        //float o_y = cnoise(vec2(1.0f*TIME_ELAPSED,props.seed*3.0f));
+        //float o_x = abs(sin(cnoise(vec2(0.1f*1.0f*HEART_BEATS,props.seed*4.0f))));
+        //float o_x = cnoise(vec2(0.1f*1.0f*HEART_BEATS,props.seed*4.0f));
+        //float o_y = cnoise(vec2(1.0f*HEART_BEATS,props.seed*3.0f));
         //surpriseOffset = 2.0f*vec2(o_x, o_y);
-        spinL = 2.0f*PI*TIME_ELAPSED*0.1f;
+        spinL = 2.0f*PI*HEART_BEATS*0.1f;
     }
     if((pulsesL & (1 << 2)) > 0){
-        spinR = -2.0f*PI*TIME_ELAPSED*0.1f;
+        spinR = -2.0f*PI*HEART_BEATS*0.1f;
     }
         
     matrix = scaleMatrix(matrix, vec2(scaleL*scaleS));
@@ -502,4 +512,14 @@ float snoise(vec2 v)
   g.x  = a0.x  * x0.x  + h.x  * x0.y;
   g.yz = a0.yz * x12.xz + h.yz * x12.yw;
   return 130.0 * dot(m, g);
+}
+float spilledMilk(float milk, float milkPerCup){
+    float cupsOfMilk = floor(milk/milkPerCup);
+    float milkInCups = milkPerCup*cupsOfMilk;
+    return milk - milkInCups;
+}
+float cutPrecision(float f, float cutOff){
+    float cupsOfMilk = floor(f/cutOff);
+    float milkInCups = cupsOfMilk*cutOff;
+    return milkInCups;
 }

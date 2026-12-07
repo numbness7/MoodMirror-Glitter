@@ -1,4 +1,5 @@
 #include <helpers.hpp>
+float heartBeats = 0.0f;
 unsigned int getGL_TextureX(unsigned int index){
     return GL_TEXTURE0 + index;
 }
@@ -1269,19 +1270,28 @@ void startDummyMPVLoop(DeltaTimer& deltaTimer, LightingEnvironment& lightingEnvi
 
 // #Classes -------------------------------------------------------------
 DeltaTimer::DeltaTimer(){
+    getTotalTime = getElapsedTime;
     updateDeltaTime();
 }
-float DeltaTimer::getDeltaTime(bool do_update){
+DeltaTimer::DeltaTimer(float (*getTotalTime)()) : getTotalTime(getTotalTime)
+{
+}
+float DeltaTimer::getDeltaTime(bool do_update)
+{
     if(do_update) 
         updateDeltaTime();
     return deltatime;
 }
 void DeltaTimer::updateDeltaTime(){
-    elapsed_time = glfwGetTime();
+    elapsed_time = getTotalTime();
     deltatime = elapsed_time - lastframe_time;
     lastframe_time = elapsed_time;
 }
-Alarm::Alarm(float waitTime) : waitTime(waitTime)
+Alarm::Alarm(float waitTime) : waitTime(waitTime), timer(getElapsedTime)
+{
+}
+
+Alarm::Alarm(float waitTime, float(*getTotalTime)()) : waitTime(waitTime), timer(getTotalTime)
 {
 }
 
@@ -1495,6 +1505,7 @@ int mainCoordsBasic2D(int argc, char * argv[]){
     }
     Alarm otherDestructionAlarm{SHAPE_INITIAL_SPAWN_TIME};
     Alarm simAlarm{SIM_INITIAL_READ_PERIOD};
+    Alarm simAlarmCoords{SIM_INITIAL_READ_PERIOD};
     std::thread creationThread(shapeLayerGenerator,&shapeLayersBuffer,&creationAlarm, &simAlarm, &shapeLock, &timeLock, &shapesSemaphore, &notDone, &additions);
     bool midLayerMet = false;
     float requiredLayersFloat = 0.0f;
@@ -1525,6 +1536,7 @@ int mainCoordsBasic2D(int argc, char * argv[]){
     std::cout << "ScreenHeight: " << mWindow->screenHeight << std::endl;
     std::cout << "RenderWidth: " << mWindow->renderWidth << std::endl;
     std::cout << "RenderHeight: " << mWindow->renderHeight << std::endl;
+    float heartRate = 0.0f;
     // ====================================================================================================
     // #Render 2D Loop
     while (!glfwWindowShouldClose(mWindow->window)) {
@@ -1543,6 +1555,12 @@ int mainCoordsBasic2D(int argc, char * argv[]){
         );
     // ====================================================================================================
         //{
+
+            if(simAlarmCoords.checkAndUpdate())
+                heartRate = clamp(readHeartRate(DATA_PATH, false), 60.0f, 100.0f);
+            float heartRateNormalized = boundTransformation(heartRate, MIN_HEART_RATE, MAX_HEART_RATE, MIN_PULSE_MULTIPLICATION, MAX_PULSE_MULTIPLICATION);
+            heartBeats += deltaTimer.getDeltaTime()*heartRateNormalized;
+
             requiredLayersFloat += deltaTimer.getDeltaTime()/currentDestructionTime;
             unsigned int requiredLayers = (unsigned int) floorWrap(requiredLayersFloat);
             std::tuple<unsigned int, unsigned int, unsigned int> transfers;
@@ -1563,7 +1581,7 @@ int mainCoordsBasic2D(int argc, char * argv[]){
                 for(const auto shape : shapeLayersTransfer.getShapes()){
                     assert(shapeVec4s.getSize() % VEC4S_PER_SHAPE == 0);
                     shapeVec4s.push_back( glm::vec4(glm::vec2(shape->coords), glm::angle(shape->direction) , shape->scaleMatrix[0][0]));
-                    shapeVec4s.push_back( glm::vec4(*reinterpret_cast<const float*>(&shape->type    ),*reinterpret_cast<const float*>(&shape->layerTag    ),*reinterpret_cast<const float*>(&shape->batchTag    ), rand_range_uniform(0.0f,1000.0f)));
+                    shapeVec4s.push_back( glm::vec4(*reinterpret_cast<const float*>(&shape->type    ),*reinterpret_cast<const float*>(&shape->layerTag    ),*reinterpret_cast<const float*>(&shape->batchTag    ), rand_range_uniform(0.0f,1000000.0f)));
                     if (shapeVec4s.isFull()){
                         if(shapeTextures.size() >= SHAPES_DIVIDER)
                             shapeTextures.pop_back();
@@ -1599,6 +1617,7 @@ int mainCoordsBasic2D(int argc, char * argv[]){
                 creationAlarm.setWaitTime(DESTRUCTION_TIME);
                 otherDestructionAlarm.setWaitTime(DESTRUCTION_TIME);
                 simAlarm.setWaitTime(SIM_READ_PERIOD);
+                simAlarmCoords.setWaitTime(SIM_READ_PERIOD);
                 if(SIM_START){
                     killCommand(simPID);
                     simPID = startMineBensEmotionSimulator(SIM_PERIOD, true, false);
@@ -1654,6 +1673,7 @@ int mainCoordsBasic2D(int argc, char * argv[]){
             lE.object_shader.setUniformI("TOTAL_LAYERS", TOTAL_LAYERS); // TAG
             lE.object_shader.setUniformI("TOTAL_BATCHES", TOTAL_BATCHES); // TAG
             lE.object_shader.setUniformF("TIME_ELAPSED", getElapsedTime()); // TAG
+            lE.object_shader.setUniformF("HEART_BEATS", getHeartBeats()); // TAG
             
     // ====================================================================================================
             glDisable(GL_DEPTH_TEST);
@@ -1714,6 +1734,9 @@ int mainCoordsBasic2D(int argc, char * argv[]){
             runawayPrinter.pushMessage(emotionLayersToString(shapeLayersStorage.back().emotionLayers));
             runawayPrinter.pushMessage(emotionArrayToString(shapeLayersStorage.back().emotionArray));
             runawayPrinter.pushMessage("FPS: " + std::to_string(fpsWatch.getFrequency()));
+            runawayPrinter.pushMessage("HEART_BEATS: " + std::to_string(getHeartBeats()));
+            runawayPrinter.pushMessage("HEART_RATE: " + std::to_string(heartRate));
+            runawayPrinter.pushMessage("HEART_RATE_NORM: " + std::to_string(heartRateNormalized));
         }
         for(auto& texture : openGLTextures){
             if(!contains(texture.name, std::string("SHAPES_TEXTURES")) && !contains(texture.name, std::string("BORDER")) &&!contains(texture.name, std::string("ATLAS")) && !contains(texture.name, std::string("borderTexture")) && !contains(texture.name, std::string("ourTexture"))){   
@@ -2843,4 +2866,11 @@ int mainRandom(int argc, char* argv[]){
         endRenderLoopStatic(window->window);
     }
     return returnStatus;
+}
+float readHeartRate(std::string filepath, bool printIt){
+    nlohmann::json data = readjsonfile(filepath);
+    float heartRate = data["heart_rate"];
+    if(printIt)
+        std::cout << "heart_rate: " << heartRate << std::endl;
+    return heartRate;
 }
