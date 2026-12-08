@@ -865,6 +865,10 @@ ShapeLayerFeatures2D loadShapeLayer2Ds(ShapeLayerStorage& shapeLayers,  std::tup
         translations[layer] = dX *dir2D::RIGHT;
         rotations[layer] = shapeLayer.spin;
         scales[layer] = (1.0f - scaleDown)*(1.0f - scaleDownPulse);
+        if(!pulses[SCALE_P])
+            scales[layer]*=DO_FADE_SCALE_P;
+        else
+            scales[layer]*=DO_SCALE_SCALE_P;
         assert(scaleDown  <= 1.0f && scaleDown >= 0.0f);
         innerColors[layer] = innerColor;
         outerColors[layer] = outerColor;

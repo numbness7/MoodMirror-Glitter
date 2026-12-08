@@ -53,7 +53,8 @@ const int mWidth = 800;
 const int mHeight = 800;
 const int mRWidth = 16*120;
 const int mRHeight = 9*120;
-const std::vector<std::tuple<float, float, float>> distributions {{0.45f, 32.0f, 32.0f},{0.30f, 16.0f, 16.0f},{0.20f, 8.0f, 8.0f},{0.10f, 2.0f, 2.0f}};
+//const std::vector<std::tuple<float, float, float>> distributions {{0.45f, 32.0f, 32.0f},{0.30f, 16.0f, 16.0f},{0.20f, 8.0f, 8.0f},{0.10f, 2.0f, 2.0f}};
+const std::vector<std::tuple<float, float, float>> distributions {{0.50f, 64.0f, 64.0f},{0.30, 8.0f, 8.0f}, {0.20, 4.0f, 4.0f}};
 
 // #Header Macros -------------------------------------------------------------
 
@@ -75,10 +76,10 @@ const std::vector<std::tuple<float, float, float>> distributions {{0.45f, 32.0f,
 // Layer info
 
 #define MAXIMUM_IMAGE_POWER 32
-#define TOTAL_LAYERS 32
-#define SHAPES_IN_BATCH 12
-#define MID_LAYER 12
-#define TOTAL_EMOTION_LAYERS 12
+#define TOTAL_LAYERS 12
+#define SHAPES_IN_BATCH 128
+#define MID_LAYER 6
+#define TOTAL_EMOTION_LAYERS 3
 #define TOTAL_BATCHES (TOTAL_LAYERS*TOTAL_EMOTION_LAYERS)
 #define TOTAL_SHAPES (TOTAL_BATCHES*SHAPES_IN_BATCH)
 #define SHAPES_DIVIDER 16
@@ -103,8 +104,8 @@ const std::vector<std::tuple<float, float, float>> distributions {{0.45f, 32.0f,
 #define MAX_PULSE_MULTIPLICATION 2.0f
 #define MIN_PULSE_MULTIPLICATION 0.8f
 
-#define MAX_HEART_RATE 100
-#define MIN_HEART_RATE 60
+#define MAX_HEART_RATE 200
+#define MIN_HEART_RATE 40
 
 #define PULSE_TIME_RATIO 6.0f
 #define PULSE_TIME (DESTRUCTION_TIME*PULSE_TIME_RATIO)
@@ -186,7 +187,12 @@ const std::vector<std::tuple<float, float, float>> distributions {{0.45f, 32.0f,
 
 #define DO_VORTEX_SCALE 1.0f
 #define DO_SCALE_SCALE 1.0f
-#define DO_FADE_SCALE 0.50f
+#define DO_FADE_SCALE 0.5f
+
+// Pulse Specific Scaling
+
+#define DO_SCALE_SCALE_P 1.0f
+#define DO_FADE_SCALE_P 0.5f
 
 // TODO: Find out what this does 
 
